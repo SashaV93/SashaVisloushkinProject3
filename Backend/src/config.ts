@@ -4,7 +4,7 @@ import path from "node:path";
 // All three providers offer an OpenAI-compatible API, so one client serves them all.
 const aiProviders = {
     openai: { baseURL: "https://api.openai.com/v1", model: "gpt-6-luna" },
-    gemini: { baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/", model: "gemini-3.8-flash" },
+    gemini: { baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/", model: "gemini-3.5-flash-lite" },
     anthropic: { baseURL: "https://api.anthropic.com/v1/", model: "claude-haiku-5-5" }
 };
 
