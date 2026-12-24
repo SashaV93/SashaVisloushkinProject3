@@ -2,17 +2,17 @@ import { randomBytes } from "node:crypto";
 import path from "node:path";
 
 // All three providers offer an OpenAI-compatible API, so one client serves them all.
-const aiProviders = {
+const aiProviders: Record<string, { baseURL: string; model: string; reasoningEffort?: "low" | "medium" | "high" }> = {
     openai: { baseURL: "https://api.openai.com/v1", model: "gpt-6-luna" },
-    gemini: { baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/", model: "gemini-3.5-flash-lite" },
+    gemini: { baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/", model: "gemini-3.5-flash-lite", reasoningEffort: "medium" },
     anthropic: { baseURL: "https://api.anthropic.com/v1/", model: "claude-haiku-5-5" }
 };
 
 const providerName = process.env.AI_PROVIDER || "openai";
-if (!(providerName in aiProviders)) {
+const provider = aiProviders[providerName];
+if (!provider) {
     throw new Error(`AI_PROVIDER must be one of: ${Object.keys(aiProviders).join(", ")}`);
 }
-const provider = aiProviders[providerName as keyof typeof aiProviders];
 
 if (!process.env.JWT_SECRET) {
     console.warn("JWT_SECRET is not set. Using a random one, so logins end when the server restarts.");
@@ -34,7 +34,8 @@ export const config = {
     ai: {
         apiKey: process.env.AI_API_KEY || "",
         baseURL: process.env.AI_BASE_URL || provider.baseURL,
-        model: process.env.AI_MODEL || provider.model
+        model: process.env.AI_MODEL || provider.model,
+        reasoningEffort: provider.reasoningEffort
     }
 };
 

@@ -15,7 +15,12 @@ async function complete(messages: Message[], tools?: Tool[]) {
     }
     const ai = new OpenAI({ apiKey: config.ai.apiKey, baseURL: config.ai.baseURL, timeout: 60_000, maxRetries: 1 });
     try {
-        const completion = await ai.chat.completions.create({ model: config.ai.model, messages, tools });
+        const completion = await ai.chat.completions.create({
+            model: config.ai.model,
+            reasoning_effort: config.ai.reasoningEffort,
+            messages,
+            tools
+        });
         const message = completion.choices[0]?.message;
         if (!message) throw new HttpError(502, "The AI service returned an empty answer. Please try again");
         return message;
@@ -95,7 +100,8 @@ async function callTool(client: Client, call: OpenAI.Chat.Completions.ChatComple
             name: call.function.name,
             arguments: JSON.parse(call.function.arguments || "{}")
         });
-        return JSON.stringify(result.content);
+        const content = result.content as { type: string; text?: string }[];
+        return content.map(item => item.text ?? "").join("\n");
     }
     catch (err) {
         return `Error: ${err instanceof Error ? err.message : "the tool failed"}`;
