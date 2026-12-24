@@ -1,0 +1,61 @@
+services:
+  database:
+    image: mysql:8.4
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: vacations
+      MYSQL_USER: vacations_app
+      MYSQL_PASSWORD: ${DB_PASSWORD:-vacations_local}
+    volumes:
+      - ./Database/vacations.sql:/docker-entrypoint-initdb.d/vacations.sql:ro
+      - database-data:/var/lib/mysql
+    ports:
+      - "127.0.0.1:3307:3306"
+    healthcheck:
+      # TCP (not socket) so it only succeeds after the initial import has finished
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD -e 'SELECT 1 FROM vacations.vacations LIMIT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  backend:
+    build: ./Backend
+    environment:
+      PORT: 4000
+      DB_HOST: database
+      DB_PORT: 3306
+      DB_USER: vacations_app
+      DB_PASSWORD: ${DB_PASSWORD:-vacations_local}
+      DB_NAME: vacations
+      JWT_SECRET: ${JWT_SECRET:-}
+      AI_PROVIDER: ${AI_PROVIDER:-openai}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+    volumes:
+      - vacation-images:/app/images
+    ports:
+      - "127.0.0.1:4000:4000"
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  frontend:
+    build: ./Frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  database-data:
+  vacation-images:
